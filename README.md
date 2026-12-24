@@ -1,158 +1,69 @@
-# 📰 Fake-News-Detector-Project
-An end-to-end fake news detection system using TF-IDF + Logistic Regression and a DistilBERT transformer to analyze news articles and output probability-based credibility scores. Trained on a large Kaggle dataset, the system achieves ~99% accuracy.
+# Fake News Detector, and why its 99% is misleading
 
----
+[![tests](https://github.com/arnavUCD/Fake-News-Detector-Project/actions/workflows/tests.yml/badge.svg)](https://github.com/arnavUCD/Fake-News-Detector-Project/actions/workflows/tests.yml)
 
-## 🚀 Overview
+Two classifiers, TF-IDF and DistilBERT, trained on the popular Kaggle [Fake and Real News](https://www.kaggle.com/datasets/clmentbisaillon/fake-and-real-news-dataset) dataset. Like most projects using it, ours scored about 99%. This repository also shows where that number comes from.
 
-This project is an end-to-end **Fake News Classification System** designed to identify misinformation in online news articles using natural language processing and machine learning.
+## What was wrong with the data
 
-It combines a strong **classical NLP baseline** with a **modern Transformer-based model** to analyze real-world news content and assign credibility scores rather than only binary labels.
+- **The answer is written in the text.** 98.7% of the real articles carry a "(Reuters)" dateline near the start. Among fake articles it's under 0.01%.
+- **Copies leak into the test set.** 5,793 of the 44,898 articles are exact repeats, so a random split can put the same article in both training and test.
 
-The system outputs:
-- A probability score between 0 and 1  
-- A mapped credibility label: Likely Fake, Uncertain, or Likely Real  
+[`prepare_dataset.py`](src/prepare_dataset.py) removes datelines, publisher names, photo credits, links and headline tags such as "[VIDEO]", then drops repeats. That leaves 38,312 articles.
 
-This design supports nuanced interpretation and ethical use.
+## Results
 
----
+Accuracy on the held-out 10% test split:
 
-## 🎯 Key Features
+| Model | Original data | Cleaned data | Error rate |
+|---|---:|---:|---:|
+| TF-IDF + logistic regression | 99.6% | **98.6%** | 0.4% → 1.4% |
+| DistilBERT embeddings + logistic regression | 99.5% | **99.0%** | 0.5% → 1.0% |
 
-- Dual-model architecture (TF-IDF baseline + DistilBERT transformer)  
-- Probability-based credibility scoring  
-- Full preprocessing and data-cleaning pipeline  
-- Detailed evaluation with multiple metrics  
-- Explainability through TF-IDF feature analysis  
-- High-performance NLP system (~99% accuracy)
+Full metrics: [cleaned](results/metrics_clean.json), [original](results/metrics_raw.json). DistilBERT is used as a frozen feature extractor and is not fine-tuned.
 
----
+![TF-IDF confusion matrix on the cleaned test set](results/confusion_tfidf.png)
 
-## 🗂 Dataset
+## What the model really learned
 
-- **Source:** Kaggle Fake and Real News Dataset  
-- **Size:** ~44,000 articles  
-- **Content:** Real and fabricated news articles across multiple topics  
+Cleaning removes the obvious shortcuts, but scores stay high because all the real articles come from one news agency. The strongest TF-IDF terms are about house style, not truth:
 
-### Processing
-- Merged title and article body  
-- Removed duplicates and empty entries  
-- Standardized and normalized text  
-- Train / validation / test split (80 / 10 / 10)
+| Pushes toward "real" | Pushes toward "fake" |
+|---|---|
+| said, president donald, wednesday, tuesday, thursday, friday, monday, republican | just, read, gop, watch, president trump, obama, breaking, america |
 
----
+**So this is a detector of Reuters-style writing, not of false claims.** A true story from a blog could score as fake, and a false one written like a wire report could score as real. Testing on publishers missing from the training data would be the next step.
 
-## 🧪 Models Implemented
+## Run it
 
-### 🔹 Baseline Model — TF-IDF + Logistic Regression
+The TF-IDF model is included:
 
-This model converts articles into weighted word-frequency vectors and applies logistic regression for classification. It is highly interpretable, efficient, and serves as a strong benchmark for classical NLP systems.
+```bash
+git clone https://github.com/arnavUCD/Fake-News-Detector-Project.git
+cd Fake-News-Detector-Project
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
 
-- **Validation accuracy:** ~98.8%
+python src/predict.py "Parliament will vote on the budget next week, the minister said on Tuesday."
+```
 
-Used for:
-- Feature importance analysis  
-- Model interpretability  
-- Baseline performance comparison  
+The output is a probability and a label: likely real (0.75 and up), uncertain, or likely fake (under 0.40).
 
----
+To retrain, download `Fake.csv` and `True.csv` from Kaggle into `data/`:
 
-### 🔹 Transformer Model — DistilBERT + Logistic Regression
+```bash
+python src/prepare_dataset.py                  # cleaned data
+python src/train.py --models tfidf             # about a minute
 
-This model uses pretrained DistilBERT to generate contextual embeddings that capture semantics, tone, and structure. A logistic regression classifier is trained on top of these embeddings.
+pip install -r requirements-distilbert.txt     # adds PyTorch
+python src/train.py                            # both models
 
-- **Validation accuracy:** ~99.1%  
-- **Test accuracy:** ~99.0%
+python src/prepare_dataset.py --keep-leaks     # reproduce the inflated scores
+python src/train.py --data raw
+```
 
-This model performed better on ambiguous, misleading, and stylistically complex articles.
+## Credits
 
----
+This began as an ECS 170 (Artificial Intelligence) group project at UC Davis in fall 2025, by Varun Choudhary, Aaditya Grover, Anant Katiyar, Arnav Sharma, Tanay Agrawal, Rakel Munshi, David Sahagun, Xavier Gonzalez and Janson Duong. My part was model training and performance evaluation. The [team repository](https://github.com/vcro45/Fake-News-Classification) has the original version.
 
-## 📊 Results Summary
-
-### Baseline (TF-IDF)
-- Accuracy: 98.79%  
-- Precision: 98.38%  
-- Recall: 99.11%  
-- F1 Score: 98.74%
-
-### DistilBERT
-- Accuracy: 99.00%  
-- Precision: 98.96%  
-- Recall: 99.16%  
-- F1 Score: 99.06%
-
-**Key observations:**
-- Transformer model generalizes better to deceptive writing styles  
-- Most errors occurred on sensational real articles or professionally written fake ones  
-
----
-
-## 🧠 Credibility Scoring Framework
-
-Instead of forcing strict binary labels, the system outputs a probability-based credibility score.
-
-This enables:
-- Reduced overconfidence  
-- Better interpretability  
-- Flexible thresholding  
-- More responsible real-world deployment
-
-Predictions are mapped into:
-- Likely Fake  
-- Uncertain  
-- Likely Real  
-
----
-
-## ⚙️ Tech Stack
-
-- Python  
-- scikit-learn  
-- HuggingFace Transformers  
-- PyTorch  
-- pandas, NumPy  
-- matplotlib, seaborn  
-- Jupyter Notebook, VS Code  
-
----
-
-## 🔮 Future Improvements
-
-- Full fine-tuning of Transformer models  
-- Support for satire and partially misleading content  
-- Headline-only and short-text predictions  
-- Explainability tools (SHAP, attention visualization)  
-- Real-time API or web deployment  
-- Multilingual fake news detection  
-
----
-
-## ⚠️ Ethical Considerations
-
-Fake news detection systems have serious social implications. This project emphasizes:
-
-- Credibility scoring instead of absolute claims  
-- Explicit uncertainty handling  
-- Decision support rather than automated judgment  
-
-The system is designed to assist humans, not replace them.
-
----
-
-## ⭐ Why This Project Matters
-
-This project demonstrates the full modern machine learning workflow:
-
-- Data preprocessing  
-- Feature engineering  
-- Baseline modeling  
-- Transformer integration  
-- Performance benchmarking  
-- Error analysis  
-- Ethical framing  
-
-It reflects how real-world NLP systems are designed, evaluated, and improved.
-
-
-
+The leakage audit and the pipeline here are my later work, under the [MIT license](LICENSE).

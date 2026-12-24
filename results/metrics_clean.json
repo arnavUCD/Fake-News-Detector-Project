@@ -1,0 +1,73 @@
+{
+  "split": {
+    "train": 30649,
+    "val": 3831,
+    "test": 3832
+  },
+  "tfidf": {
+    "val": {
+      "accuracy": 0.9872,
+      "precision": 0.9848,
+      "recall": 0.9919,
+      "f1": 0.9883,
+      "roc_auc": 0.9989
+    },
+    "test": {
+      "accuracy": 0.9859,
+      "precision": 0.982,
+      "recall": 0.9924,
+      "f1": 0.9872,
+      "roc_auc": 0.9988
+    },
+    "top_fake_terms": [
+      "just",
+      "read",
+      "gop",
+      "watch",
+      "president trump",
+      "obama",
+      "breaking",
+      "america",
+      "president obama",
+      "hillary",
+      "mr",
+      "like",
+      "rep",
+      "sen",
+      "isis"
+    ],
+    "top_real_terms": [
+      "said",
+      "president donald",
+      "wednesday",
+      "tuesday",
+      "thursday",
+      "friday",
+      "monday",
+      "republican",
+      "nov",
+      "said statement",
+      "spokesman",
+      "president barack",
+      "told",
+      "presidential",
+      "minister"
+    ]
+  },
+  "distilbert": {
+    "val": {
+      "accuracy": 0.9893,
+      "precision": 0.9909,
+      "recall": 0.9895,
+      "f1": 0.9902,
+      "roc_auc": 0.9993
+    },
+    "test": {
+      "accuracy": 0.9903,
+      "precision": 0.9909,
+      "recall": 0.9914,
+      "f1": 0.9912,
+      "roc_auc": 0.9993
+    }
+  }
+}

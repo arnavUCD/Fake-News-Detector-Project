@@ -62,6 +62,15 @@ python src/prepare_dataset.py --keep-leaks     # reproduce the inflated scores
 python src/train.py --data raw
 ```
 
+## Test it
+
+```bash
+pip install pytest
+python -m pytest
+```
+
+The tests cover data cleaning and prediction, need no dataset download, and run on every push.
+
 ## Credits
 
 This began as an ECS 170 (Artificial Intelligence) group project at UC Davis in fall 2025, by Varun Choudhary, Aaditya Grover, Anant Katiyar, Arnav Sharma, Tanay Agrawal, Rakel Munshi, David Sahagun, Xavier Gonzalez and Janson Duong. My part was model training and performance evaluation. The [team repository](https://github.com/vcro45/Fake-News-Classification) has the original version.
